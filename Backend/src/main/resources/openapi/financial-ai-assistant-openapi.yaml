@@ -1,0 +1,1556 @@
+openapi: 3.0.3
+info:
+  title: Financial AI Assistant API
+  version: 1.0.0
+  description: >
+    Backend API for an AI-powered KYC, document intelligence, bank statement analysis,
+    compliance validation, and financial operations assistant.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development
+  - url: https://api.example.com/api/v1
+    description: Production
+
+tags:
+  - name: Auth
+  - name: Users
+  - name: Customers
+  - name: Cases
+  - name: Documents
+  - name: Extraction
+  - name: Validation
+  - name: Bank Statements
+  - name: AI Chat
+  - name: Reports
+  - name: Audit
+  - name: Admin
+  - name: Dashboard
+  - name: Health
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+      responses:
+        "200":
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout user
+      responses:
+        "204":
+          description: Logged out
+
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current logged-in user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+
+  /customers:
+    post:
+      tags: [Customers]
+      summary: Create customer profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCustomerRequest"
+      responses:
+        "201":
+          description: Customer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerResponse"
+
+    get:
+      tags: [Customers]
+      summary: Search customers
+      parameters:
+        - name: query
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Customer list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageCustomerResponse"
+
+  /customers/{customerId}:
+    get:
+      tags: [Customers]
+      summary: Get customer by ID
+      parameters:
+        - $ref: "#/components/parameters/CustomerId"
+      responses:
+        "200":
+          description: Customer details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerResponse"
+
+    patch:
+      tags: [Customers]
+      summary: Update customer profile
+      parameters:
+        - $ref: "#/components/parameters/CustomerId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCustomerRequest"
+      responses:
+        "200":
+          description: Customer updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerResponse"
+
+  /cases:
+    post:
+      tags: [Cases]
+      summary: Create onboarding/KYC case
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCaseRequest"
+      responses:
+        "201":
+          description: Case created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseResponse"
+
+    get:
+      tags: [Cases]
+      summary: Search cases
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/CaseStatus"
+        - name: customerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Case list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageCaseResponse"
+
+  /cases/{caseId}:
+    get:
+      tags: [Cases]
+      summary: Get case by ID
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Case details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseResponse"
+
+    patch:
+      tags: [Cases]
+      summary: Update case status or assigned reviewer
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCaseRequest"
+      responses:
+        "200":
+          description: Case updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseResponse"
+
+  /cases/{caseId}/documents:
+    post:
+      tags: [Documents]
+      summary: Upload a single document for a case
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                documentType:
+                  $ref: "#/components/schemas/DocumentType"
+                notes:
+                  type: string
+      responses:
+        "201":
+          description: Document uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+
+    get:
+      tags: [Documents]
+      summary: List documents for a case
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Document list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DocumentResponse"
+
+  /cases/{caseId}/documents/batch:
+    post:
+      tags: [Documents]
+      summary: Upload multiple documents for a case
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                documentTypes:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/DocumentType"
+                notes:
+                  type: string
+      responses:
+        "201":
+          description: Documents uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchDocumentUploadResponse"
+
+  /cases/{caseId}/documents/summary:
+    get:
+      tags: [Documents]
+      summary: Get upload summary for a case
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Document summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentSummaryResponse"
+
+  /documents/{documentId}:
+    get:
+      tags: [Documents]
+      summary: Get document metadata
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "200":
+          description: Document metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+
+    delete:
+      tags: [Documents]
+      summary: Delete document
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "204":
+          description: Document deleted
+
+  /documents/{documentId}/download:
+    get:
+      tags: [Documents]
+      summary: Download original document
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "200":
+          description: Original file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+
+  /documents/{documentId}/classify:
+    post:
+      tags: [Extraction]
+      summary: Classify document type using AI/OCR
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "202":
+          description: Classification started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobResponse"
+
+  /documents/{documentId}/extract:
+    post:
+      tags: [Extraction]
+      summary: Extract structured fields from document
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "202":
+          description: Extraction started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobResponse"
+
+  /documents/{documentId}/extractions:
+    get:
+      tags: [Extraction]
+      summary: Get extracted fields for document
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "200":
+          description: Extracted fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractionResponse"
+
+  /cases/{caseId}/validate:
+    get:
+      tags: [Validation]
+      summary: Get the latest KYC validation result
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationResponse"
+
+    post:
+      tags: [Validation]
+      summary: Re-run deterministic KYC validation for a case
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationResponse"
+
+  /cases/{caseId}/missing-documents:
+    get:
+      tags: [Validation]
+      summary: Get missing required documents for the case
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Missing documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MissingDocumentsResponse"
+
+  /cases/{caseId}/expired-documents:
+    get:
+      tags: [Validation]
+      summary: Get expired or soon-to-expire documents
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Expired documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpiredDocumentsResponse"
+
+  /cases/{caseId}/bank-statements/analyze:
+    post:
+      tags: [Bank Statements]
+      summary: Analyze uploaded bank statements for a case
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "202":
+          description: Bank statement analysis started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobResponse"
+
+  /cases/{caseId}/bank-statements/summary:
+    get:
+      tags: [Bank Statements]
+      summary: Get bank statement analysis summary
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Bank statement summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankStatementSummaryResponse"
+
+  /cases/{caseId}/chat/sessions:
+    post:
+      tags: [AI Chat]
+      summary: Create AI chat session for a case
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateChatSessionRequest"
+      responses:
+        "201":
+          description: Chat session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatSessionResponse"
+
+    get:
+      tags: [AI Chat]
+      summary: List AI chat sessions for a case
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Chat sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatSessionResponse"
+
+  /chat/sessions/{sessionId}:
+    get:
+      tags: [AI Chat]
+      summary: Get chat session details
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "200":
+          description: Chat session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatSessionResponse"
+
+  /chat/sessions/{sessionId}/messages:
+    post:
+      tags: [AI Chat]
+      summary: Ask AI assistant a question
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageRequest"
+      responses:
+        "200":
+          description: AI answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessageResponse"
+
+    get:
+      tags: [AI Chat]
+      summary: Get chat messages
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "200":
+          description: Chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessageResponse"
+
+  /chat/sessions/{sessionId}/messages/stream:
+    post:
+      tags: [AI Chat]
+      summary: Ask AI assistant with streaming response
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageRequest"
+      responses:
+        "200":
+          description: Server-sent events stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /cases/{caseId}/reports/kyc-summary:
+    post:
+      tags: [Reports]
+      summary: Generate AI-assisted KYC summary report
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "202":
+          description: Report generation started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobResponse"
+
+    get:
+      tags: [Reports]
+      summary: Get latest KYC summary report
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: KYC summary report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KycSummaryReportResponse"
+
+  /audit/events:
+    get:
+      tags: [Audit]
+      summary: Search audit events
+      parameters:
+        - name: caseId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: actorUserId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: eventType
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Audit events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEventResponse"
+
+  /admin/document-rules:
+    get:
+      tags: [Admin]
+      summary: List required document rules
+      responses:
+        "200":
+          description: Required document rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DocumentRuleResponse"
+
+    post:
+      tags: [Admin]
+      summary: Create required document rule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDocumentRuleRequest"
+      responses:
+        "201":
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentRuleResponse"
+
+  /dashboard/overview:
+    get:
+      tags: [Dashboard]
+      summary: Get dashboard overview for the UI
+      responses:
+        "200":
+          description: Dashboard overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardOverviewResponse"
+
+  /health:
+    get:
+      tags: [Health]
+      summary: API health check
+      security: []
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    CustomerId:
+      name: customerId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    CaseId:
+      name: caseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    RefreshTokenRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          example: 3600
+        sessionId:
+          type: string
+          format: uuid
+        user:
+          $ref: "#/components/schemas/UserResponse"
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: "#/components/schemas/UserRole"
+
+    UserRole:
+      type: string
+      enum: [ADMIN, COMPLIANCE_OFFICER, RELATIONSHIP_MANAGER, REVIEWER]
+
+    CreateCustomerRequest:
+      type: object
+      required: [fullName, nationality]
+      properties:
+        fullName:
+          type: string
+        nationality:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        mobileNumber:
+          type: string
+
+    UpdateCustomerRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+        nationality:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        email:
+          type: string
+          format: email
+        mobileNumber:
+          type: string
+
+    CustomerResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        nationality:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        email:
+          type: string
+          format: email
+        mobileNumber:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    PageCustomerResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerResponse"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+
+    CreateCaseRequest:
+      type: object
+      required: [customerId, caseType]
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        caseType:
+          $ref: "#/components/schemas/CaseType"
+        priority:
+          $ref: "#/components/schemas/CasePriority"
+
+    UpdateCaseRequest:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        assignedToUserId:
+          type: string
+          format: uuid
+        priority:
+          $ref: "#/components/schemas/CasePriority"
+
+    CaseResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        customer:
+          $ref: "#/components/schemas/CustomerResponse"
+        caseType:
+          $ref: "#/components/schemas/CaseType"
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        priority:
+          $ref: "#/components/schemas/CasePriority"
+        assignedToUserId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PageCaseResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseResponse"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+
+    CaseType:
+      type: string
+      enum: [INDIVIDUAL_ONBOARDING, BUSINESS_ONBOARDING, PERIODIC_REVIEW]
+
+    CaseStatus:
+      type: string
+      enum: [DRAFT, DOCUMENTS_PENDING, EXTRACTION_IN_PROGRESS, READY_FOR_REVIEW, APPROVED, REJECTED]
+
+    CasePriority:
+      type: string
+      enum: [LOW, MEDIUM, HIGH]
+
+    DocumentType:
+      type: string
+      enum:
+        - EMIRATES_ID
+        - PASSPORT
+        - DRIVING_LICENSE
+        - BANK_STATEMENT
+        - PROOF_OF_ADDRESS
+        - SALARY_CERTIFICATE
+        - EMPLOYMENT_LETTER
+        - TRADE_LICENSE
+        - TAX_RESIDENCY_CERTIFICATE
+        - UNKNOWN
+
+    DocumentStatus:
+      type: string
+      enum: [UPLOADED, CLASSIFICATION_PENDING, CLASSIFIED, EXTRACTION_PENDING, EXTRACTED, FAILED]
+
+    DocumentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+        documentType:
+          $ref: "#/components/schemas/DocumentType"
+        status:
+          $ref: "#/components/schemas/DocumentStatus"
+        uploadedAt:
+          type: string
+          format: date-time
+
+    JobResponse:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [QUEUED, RUNNING, COMPLETED, FAILED]
+        message:
+          type: string
+
+    ExtractionResponse:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        documentType:
+          $ref: "#/components/schemas/DocumentType"
+        confidenceScore:
+          type: number
+          format: double
+        extractedFields:
+          type: object
+          additionalProperties: true
+          example:
+            fullName: "John Doe"
+            expiryDate: "2028-12-31"
+            documentNumber: "784-XXXX-XXXXXXX-X"
+        extractedTextPreview:
+          type: string
+        extractedAt:
+          type: string
+          format: date-time
+
+    ValidationResponse:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        overallStatus:
+          type: string
+          enum: [PASS, FAIL, NEEDS_REVIEW]
+        decisionLabel:
+          type: string
+        decisionDescription:
+          type: string
+        decisionTags:
+          type: array
+          items:
+            type: string
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationCheck"
+        missingDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentType"
+        expiredDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpiredDocument"
+        validationIssues:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationIssue"
+        generatedAt:
+          type: string
+          format: date-time
+
+    MissingDocumentsResponse:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        requiredDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentType"
+        uploadedDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentType"
+        missingDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentType"
+
+    ExpiredDocumentsResponse:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        expiredDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpiredDocument"
+
+    ExpiredDocument:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        documentType:
+          $ref: "#/components/schemas/DocumentType"
+        expiryDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [EXPIRED, EXPIRING_SOON]
+
+    ValidationIssue:
+      type: object
+      properties:
+        code:
+          type: string
+          example: NAME_MISMATCH
+        message:
+          type: string
+        severity:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+        source:
+          type: string
+          example: BACKEND_RULE
+
+    BankStatementSummaryResponse:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        averageMonthlyBalance:
+          type: number
+          format: double
+        salaryCreditsDetected:
+          type: integer
+        totalCreditAmount:
+          type: number
+          format: double
+        totalDebitAmount:
+          type: number
+          format: double
+        unusualTransactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionInsight"
+        summary:
+          type: string
+
+    TransactionInsight:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+        amount:
+          type: number
+          format: double
+        reason:
+          type: string
+
+    CreateChatSessionRequest:
+      type: object
+      properties:
+        title:
+          type: string
+
+    ChatSessionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ChatMessageRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          example: "What documents are missing for this customer?"
+        includeSources:
+          type: boolean
+          default: true
+
+    ChatMessageResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [USER, ASSISTANT, SYSTEM]
+        content:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnswerSource"
+        tokenUsage:
+          $ref: "#/components/schemas/TokenUsage"
+        createdAt:
+          type: string
+          format: date-time
+
+    AnswerSource:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        chunkId:
+          type: string
+        textSnippet:
+          type: string
+        score:
+          type: number
+          format: double
+
+    TokenUsage:
+      type: object
+      properties:
+        promptTokens:
+          type: integer
+        completionTokens:
+          type: integer
+        totalTokens:
+          type: integer
+
+    KycSummaryReportResponse:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        customerSummary:
+          type: string
+        documentSummary:
+          type: string
+        riskSummary:
+          type: string
+        missingDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentType"
+        expiredDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpiredDocument"
+        recommendation:
+          type: string
+          enum: [APPROVE, REJECT, NEEDS_REVIEW]
+        generatedAt:
+          type: string
+          format: date-time
+
+    DashboardOverviewResponse:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        caseNumber:
+          type: string
+        metrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardMetric"
+        riskSignals:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskSignalResponse"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardActivityItem"
+        nextSteps:
+          type: array
+          items:
+            $ref: "#/components/schemas/NextStepResponse"
+        updatedAt:
+          type: string
+          format: date-time
+
+    DashboardMetric:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+        trend:
+          type: string
+          example: +12%
+
+    RiskSignalResponse:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        severity:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+        recommendation:
+          type: string
+
+    DashboardActivityItem:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    NextStepResponse:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        href:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, DONE]
+
+    DocumentSummaryResponse:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        totalUploaded:
+          type: integer
+        pendingClassification:
+          type: integer
+        pendingExtraction:
+          type: integer
+        completed:
+          type: integer
+        uploadedDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentResponse"
+        missingDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentType"
+        documentCountsByType:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentCountByType"
+        statusCounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentStatusCount"
+
+    DocumentCountByType:
+      type: object
+      properties:
+        documentType:
+          $ref: "#/components/schemas/DocumentType"
+        count:
+          type: integer
+
+    DocumentStatusCount:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/DocumentStatus"
+        count:
+          type: integer
+
+    BatchDocumentUploadResponse:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        uploadedDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentResponse"
+        failedUploads:
+          type: array
+          items:
+            $ref: "#/components/schemas/FailedUploadItem"
+
+    FailedUploadItem:
+      type: object
+      properties:
+        fileName:
+          type: string
+        reason:
+          type: string
+
+    ValidationCheck:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+        status:
+          type: string
+          enum: [PASS, WARN, FAIL, INFO]
+        details:
+          type: string
+
+    AuditEventResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          example: DOCUMENT_UPLOADED
+        actorUserId:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateDocumentRuleRequest:
+      type: object
+      required: [caseType, requiredDocuments]
+      properties:
+        caseType:
+          $ref: "#/components/schemas/CaseType"
+        requiredDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentType"
+        expiryWarningDays:
+          type: integer
+          example: 30
+
+    DocumentRuleResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseType:
+          $ref: "#/components/schemas/CaseType"
+        requiredDocuments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentType"
+        expiryWarningDays:
+          type: integer
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: UP
+        timestamp:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
