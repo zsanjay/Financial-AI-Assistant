@@ -84,13 +84,11 @@ The backend is built with:
 - OpenTelemetry
 - OpenAPI Generator
 - JWT-based authentication and refresh tokens
-- WebAuthn / passkey support
 
 Backend capabilities include:
 
 - Customer signup and login
 - JWT access token and refresh token issuance
-- Passkey sign-in support
 - Case and session lifecycle management
 - Document upload and storage
 - Document ingestion and processing
